@@ -118,7 +118,7 @@ One finding → one issue → one branch → one PR against `main`. **The author
 
 MRC **COMMENT** is the role-approve signal. For `artofdream`-authored PRs, `cursor[bot]` may merge after this-run green checks and Bugbot resolve-or-decline. Bugbot comments are a signal, not the merge. Same login cannot review-approve its own PR. Owner `artofdream` may review-approve only `cursor[bot]`-authored PRs.
 
-Assignment collaborator `quantic-grader` must be added by the **owner**. Agents must not. **Not tonight** (decision 2 parked).
+Assignment collaborator `quantic-grader` must be added by the **owner**. Agents must not. **Parked** (decision 2).
 
 ## Friday room — remote default, then live share
 
