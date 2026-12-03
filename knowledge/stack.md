@@ -104,7 +104,7 @@ Owner-probed implementation, not a second product. This session this agent also 
 | App | Flask + built React SPA on the instance |
 | Database | **On-box Postgres (MSAIE staging)** on the Lightsail instance — **not a shared RDS**. |
 | Prefer share | `https://cafe.artof.link/` (+ `/operator`, `/api/health`) |
-| Interim backup | `https://<STAGING_IP_DASHED>.sslip.io/` (same IP; not the primary paste) |
+| Interim backup | `interim staging host (address withheld)` (same IP; not the primary paste) |
 | Stale tunnels | `shaky-deer-drive.loca.lt`, `happy-glasses-film`, `real-goats-shop` |
 | IAM | `cts` account `<AWS_ACCOUNT_ID>` |
 | Window | Staging stays **up until Quantic scoring is done**, or the owner overrides tear-down (owner lock 2026-09-09). Knowledge Pages stay up the same window. Whether Quantic graders need the host up for video evaluation remains **Unknown** until the owner shares correspondence ([#57](https://github.com/artofdream/aea-interactive-design/issues/57)). |

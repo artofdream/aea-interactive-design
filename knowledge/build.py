@@ -899,11 +899,10 @@ def page_shell_for(out_file: Path, title: str, body: str, current: str, extra_cl
     {body}
   </main>
   <footer>
-    <p>Knowledge host <code>knowledge.cafe.artof.link</code>: HTTPS GET 200 this session
-    (2026-09-05 Europe/Berlin); HTTP 301 to HTTPS.</p>
-    <p>Prefer live share <code>https://cafe.artof.link/</code> (HTTPS GET 200 this session;
-    Lightsail staging #57 — weekend recording window, not production forever).
-    Interim backup <code>https://&lt;STAGING_IP_DASHED&gt;.sslip.io/</code>. Local MVP is in-repo.
+    <p>Knowledge host <code>knowledge.cafe.artof.link</code>: last probed 2026-12-03: HTTPS 200.</p>
+    <p>Prefer live share <code>https://cafe.artof.link/</code> (last probed 2026-12-03: HTTPS 200;
+    Lightsail staging #57 — kept until Quantic scoring, not production forever).
+    Interim staging host (address withheld). Local MVP is in-repo.
     GitHub Actions → GitHub Pages. No GitLab.</p>
   </footer>{mermaid_script}
 </body>

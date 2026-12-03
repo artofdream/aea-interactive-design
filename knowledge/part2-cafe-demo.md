@@ -152,7 +152,7 @@ Then stop talking. Let Architecture take the screen.
 | **Presentation (Architecture)** | https://knowledge.cafe.artof.link/presentation.html | After your handoff. |
 | **Health (mute pre-flight)** | https://cafe.artof.link/api/health | Expect `{"ok":true}` before you go live. |
 
-Backup host (if needed): `https://<STAGING_IP_DASHED>.sslip.io/` — same honesty (staging, not forever).
+Backup host (if needed): `interim staging host (address withheld)` — same honesty (staging, not forever).
 
 ---
 
