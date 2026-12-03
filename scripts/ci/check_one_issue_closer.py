@@ -42,7 +42,9 @@ REF = re.compile(
     """,
     re.IGNORECASE | re.VERBOSE,
 )
-MORE_REFS = re.compile(r"\s*(?:,|and)\s*")
+# "," or the whole word "and". A token that only begins with "and"
+# (andanother/repo#2, android/repo#3) is not another closer.
+MORE_REFS = re.compile(r"\s*(?:,|\band\b)\s*")
 
 
 def _closer_from_match(match: re.Match[str]) -> str:
@@ -143,6 +145,15 @@ def self_test() -> None:
         assert check("Fixes #1, #2")[0] == 1
         assert check("Resolves #1 and #2")[0] == 1
         assert "more than one issue" in check("Closes #1\nCloses #2")[1]
+
+        # "and" joins only as a whole word. A later token that merely
+        # begins with "and" is not split into a phantom owner/repo#N.
+        assert closers_from_body("Closes #1 andanother/repo#2") == ["#1"]
+        assert check("Closes #1 andanother/repo#2")[0] == 0
+        assert closers_from_body("Closes #1 and #2") == ["#1", "#2"]
+        assert check("Closes #1 and #2")[0] == 1
+        assert closers_from_body("Closes #1, other/repo#2") == ["#1", "other/repo#2"]
+        assert check("Closes #1, other/repo#2")[0] == 1
 
         # One local closer plus one cross-repo closer must fail, even when
         # the numbers are the same.
