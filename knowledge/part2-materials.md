@@ -61,7 +61,7 @@ Prefer **live share** for the real recording; use the silent prototype only for 
 - Host: https://cafe.artof.link/ (Lightsail staging — not forever)
 - Health: https://cafe.artof.link/api/health
 - Operator (optional after a live book only): https://cafe.artof.link/operator — read-only helper, not an admin console
-- Backup: `https://<STAGING_IP_DASHED>.sslip.io/`
+- Backup: `interim staging host (address withheld)`
 
 ---
 

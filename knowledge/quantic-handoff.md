@@ -16,7 +16,7 @@ Every section below is filled with what is known **now**. Rows that are not done
 | Quantic hub | [https://knowledge.cafe.artof.link/quantic.html](https://knowledge.cafe.artof.link/quantic.html) | Delivery / MSAIE navigation only (#74 / #79). |
 | To-be (beyond MVP) | [To-be](to-be.md) | **Not the grade floor.** Parked Future [#22](https://github.com/artofdream/aea-interactive-design/issues/22) / [#34](https://github.com/artofdream/aea-interactive-design/issues/34)–[#38](https://github.com/artofdream/aea-interactive-design/issues/38). Sister page [Future](future.md) stays complete. |
 
-Interim App backup (same host, not the primary paste): `https://<STAGING_IP_DASHED>.sslip.io/`. Old tunnels (`shaky-deer-drive`, `happy-glasses-film`, `real-goats-shop`) are **stale**.
+Interim App backup (same host, not the primary paste): `interim staging host (address withheld)`. Old tunnels (`shaky-deer-drive`, `happy-glasses-film`, `real-goats-shop`) are **stale**.
 
 Live Pages URLs for pages that land only after this PR merges (`/glossary.html`, `/meeting-*.html`, `/quantic-handoff.html`) stay **Unknown** until a GET after deploy.
 

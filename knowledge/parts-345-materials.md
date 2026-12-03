@@ -171,7 +171,7 @@ Mux / duration notes: [Parts 3–5 VO notes](parts-345-vo-notes.md). Silent `*-s
 - Host: https://cafe.artof.link/ — **staging environment for the MSAIE project** (temporary — not forever)
 - Health: https://cafe.artof.link/api/health
 - Operator (optional after a live book only): https://cafe.artof.link/operator — read-only helper, not an admin console, **not FR-19**
-- Backup: `https://<STAGING_IP_DASHED>.sslip.io/`
+- Backup: `interim staging host (address withheld)`
 - Permanent hosting stays [#22](https://github.com/artofdream/aea-interactive-design/issues/22)
 - Off-camera ops tracker: Lightsail staging [#57](https://github.com/artofdream/aea-interactive-design/issues/57)
 
