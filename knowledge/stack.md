@@ -94,7 +94,7 @@ Fallback raster: [flow-coding-overview-720.png](assets/flow-coding-overview-720.
 
 ## AWS staging facts (this weekend)
 
-Owner-probed implementation, not a second product. This session this agent also GET **200** on `https://cafe.artof.link/` (~0.04s), `/operator` **200**, `/api/health` **200** `{"ok":true}`; DNS A `<STAGING_IP>`; TLS CN/SAN `cafe.artof.link`, Let’s Encrypt `notAfter=2026-12-04`.
+Owner-probed implementation, not a second product. This session this agent also GET **200** on `https://cafe.artof.link/` (~0.04s), `/operator` **200**, `/api/health` **200** `{"ok":true}`; DNS A `<STAGING_IP>`; TLS CN/SAN `cafe.artof.link`, Let’s Encrypt `notAfter=2027-02-02 (probed 2026-12-04)`.
 
 | Fact | Status |
 |---|---|
