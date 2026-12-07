@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Fail closed if an ADR cites a requirement ID that docs/srs.md does not define.
 
-Every ADR in docs/adr/*.md (except README.md) must have exactly one line
-starting with "Related requirements:". The value is either the single word
-"none" or a comma-separated list of official IDs such as "FR-9, NFR-5".
-Each ID must exist as a **FR-n:** / **NFR-n:** freeze entry in docs/srs.md.
+Every ADR Markdown file under docs/adr/ (except README.md), including
+files in subfolders, must have exactly one line starting with
+"Related requirements:". The value is either the single word "none" or a
+comma-separated list of official IDs such as "FR-9, NFR-5". Each ID must
+exist as a **FR-n:** / **NFR-n:** freeze entry in docs/srs.md.
 
 Fail closed: a missing or unparsable docs/srs.md, a missing docs/adr/
 directory, an ADR without the line, an unknown ID (FR-19, NFR-10, ...),
@@ -14,8 +15,11 @@ Keep this sensor; do not delete it to go green.
 
 from __future__ import annotations
 
+import io
 import re
 import sys
+import tempfile
+from contextlib import redirect_stdout
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -68,6 +72,14 @@ def parse_related(line: str) -> list[str]:
     return tokens
 
 
+def adr_name(root: Path, path: Path) -> str:
+    """Stable path label relative to the repo root, using POSIX separators."""
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.name
+
+
 def check_adr_text(name: str, text: str, srs_ids: set[str]) -> list[str]:
     """Return a list of problems for one ADR (empty list = OK)."""
     lines = related_lines(text)
@@ -104,7 +116,7 @@ def adr_files(root: Path) -> list[Path]:
     directory = root / ADR_DIR
     if not directory.is_dir():
         raise CheckError("docs/adr/ is missing. Fail closed: ADRs are required (#227).")
-    files = sorted(p for p in directory.glob("*.md") if p.name != INDEX_NAME)
+    files = sorted(p for p in directory.rglob("*.md") if p.name != INDEX_NAME)
     if not files:
         raise CheckError("docs/adr/ has no ADR files. Fail closed.")
     return files
@@ -120,16 +132,17 @@ def run(root: Path) -> int:
     problems: list[str] = []
     cited_total: set[str] = set()
     for path in files:
+        name = adr_name(root, path)
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
-            problems.append(f"{path.name}: unreadable ({exc})")
+            problems.append(f"{name}: unreadable ({exc})")
             continue
-        found = check_adr_text(path.name, text, srs_ids)
+        found = check_adr_text(name, text, srs_ids)
         problems.extend(found)
         if not found:
             cited_total.update(parse_related(related_lines(text)[0]))
-            print(f"{path.name}: {related_lines(text)[0]}")
+            print(f"{name}: {related_lines(text)[0]}")
     if problems:
         for problem in problems:
             print(problem)
@@ -148,6 +161,16 @@ def _expect_error(fn, *args) -> str:
     except CheckError as exc:
         return str(exc)
     raise AssertionError(f"expected CheckError from {fn.__name__}{args!r}")
+
+
+def _run_quiet(root: Path) -> int:
+    with redirect_stdout(io.StringIO()):
+        return run(root)
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
 
 
 def self_test() -> None:
@@ -185,6 +208,43 @@ def self_test() -> None:
     empty_root = Path(__file__).resolve().parent / "__adr_self_test_no_such_dir__"
     assert "missing" in _expect_error(load_srs_ids, empty_root)
     assert "missing" in _expect_error(adr_files, empty_root)
+
+    # Nested ADR files must be scanned (issue #241).
+    # A valid top-level ADR plus a nested invented ID must fail;
+    # Path.glob("*.md") would skip the nested file and pass.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "README.md", "# Index\n")
+        _write(root / "docs" / "adr" / "0001-top.md", "Related requirements: FR-1\n")
+        _write(
+            root / "docs" / "adr" / "nested" / "0002-nested.md",
+            "Related requirements: FR-19\n",
+        )
+        names = [adr_name(root, p) for p in adr_files(root)]
+        assert names == [
+            "docs/adr/0001-top.md",
+            "docs/adr/nested/0002-nested.md",
+        ], names
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = run(root)
+        assert code == 1, (code, buf.getvalue())
+        assert "docs/adr/nested/0002-nested.md" in buf.getvalue()
+        assert "FR-19" in buf.getvalue()
+
+    # A valid ADR only in a subfolder is enough (no silent empty top-level).
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "README.md", "# Index\n")
+        _write(
+            root / "docs" / "adr" / "nested" / "0001-only.md",
+            "Related requirements: FR-1\n",
+        )
+        names = [adr_name(root, p) for p in adr_files(root)]
+        assert names == ["docs/adr/nested/0001-only.md"], names
+        assert _run_quiet(root) == 0
 
 
 def main() -> int:
