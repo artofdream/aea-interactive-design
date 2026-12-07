@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """Fail closed if an ADR cites a requirement ID that docs/srs.md does not define.
 
-Every ADR Markdown file under docs/adr/ (except README.md), including
-files in subfolders, must have exactly one line starting with
-"Related requirements:". The value is either the single word "none" or a
-comma-separated list of official IDs such as "FR-9, NFR-5". Each ID must
-exist as a **FR-n:** / **NFR-n:** freeze entry in docs/srs.md. A
-"Related requirements:" line inside a fenced code block does not count.
+Every ADR under docs/adr/, including subfolders, is a Markdown file whose
+basename matches NNNN-slug.md (four digits, a hyphen, and a non-empty
+slug), the same pattern as 0001-stack-react-flask-postgresql.md.
+Each ADR must have exactly one line starting with "Related requirements:".
+The value is either the single word "none" or a comma-separated list of
+official IDs such as "FR-9, NFR-5". Each ID must exist as a **FR-n:** /
+**NFR-n:** freeze entry in docs/srs.md. A "Related requirements:" line
+inside a fenced code block does not count.
+
+Recognized non-ADR Markdown (README.md, index.md, template.md, and
+_-prefixed drafts) is skipped. Any other *.md file under docs/adr/ fails
+closed, so a misnamed ADR is not silently skipped.
 
 Fail closed: a missing or unparsable docs/srs.md, a missing docs/adr/
-directory, an ADR without the line, an unknown ID (FR-19, NFR-10, ...),
-or a token that is not an ID all exit non-zero. Do not invent IDs.
-Keep this sensor; do not delete it to go green.
+directory, no NNNN-slug.md ADR, a stray Markdown file, an ADR without
+the line, an unknown ID (FR-19, NFR-10, ...), or a token that is not an
+ID all exit non-zero. Do not invent IDs. Keep this sensor; do not delete
+it to go green.
 """
 
 from __future__ import annotations
@@ -27,6 +34,11 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SRS_PATH = Path("docs") / "srs.md"
 ADR_DIR = Path("docs") / "adr"
 INDEX_NAME = "README.md"
+# Existing ADRs are 0001-stack-react-flask-postgresql.md .. 0007-...
+ADR_FILENAME = re.compile(r"^[0-9]{4}-.+\.md$")
+# Basename allowlist for non-ADR Markdown (templates, indexes). Drafts
+# use a leading underscore instead of a fixed name.
+NON_ADR_NAMES = frozenset({INDEX_NAME, "index.md", "template.md"})
 
 PREFIX = "Related requirements:"
 # Freeze entries are written as **FR-n:** / **NFR-n:** (same marker CI's
@@ -143,11 +155,32 @@ def load_srs_ids(root: Path) -> set[str]:
     return srs_ids_from_text(text)
 
 
+def is_recognized_non_adr(name: str) -> bool:
+    """Return True for an index, template, or _-prefixed draft Markdown file."""
+    if name in NON_ADR_NAMES:
+        return True
+    return name.startswith("_") and name.endswith(".md")
+
+
 def adr_files(root: Path) -> list[Path]:
     directory = root / ADR_DIR
     if not directory.is_dir():
         raise CheckError("docs/adr/ is missing. Fail closed: ADRs are required (#227).")
-    files = sorted(p for p in directory.rglob("*.md") if p.name != INDEX_NAME)
+    markdown = sorted(directory.rglob("*.md"))
+    files = [p for p in markdown if ADR_FILENAME.match(p.name)]
+    stray = [
+        adr_name(root, p)
+        for p in markdown
+        if not ADR_FILENAME.match(p.name) and not is_recognized_non_adr(p.name)
+    ]
+    if stray:
+        raise CheckError(
+            "docs/adr/ has Markdown file(s) that are not NNNN-slug.md ADRs "
+            "and not a recognized index, template, or _-prefixed draft: "
+            + ", ".join(stray)
+            + ". Rename ADRs to NNNN-slug.md (e.g. 0008-example.md), or use "
+            "README.md, index.md, template.md, or an _-prefixed draft."
+        )
     if not files:
         raise CheckError("docs/adr/ has no ADR files. Fail closed.")
     return files
@@ -295,6 +328,75 @@ def self_test() -> None:
         names = [adr_name(root, p) for p in adr_files(root)]
         assert names == ["docs/adr/nested/0001-only.md"], names
         assert _run_quiet(root) == 0
+
+    # Non-ADR Markdown is skipped by name (issue #248).
+    # A subfolder template, an index, and a _-prefixed draft are not ADRs.
+    # A valid nested NNNN-slug.md ADR is still checked and can pass.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "README.md", "# Index\n")
+        _write(root / "docs" / "adr" / "nested" / "index.md", "# Nested index\n")
+        _write(
+            root / "docs" / "adr" / "nested" / "template.md",
+            "Related requirements: FR-19\n",
+        )
+        _write(
+            root / "docs" / "adr" / "nested" / "_draft.md",
+            "Related requirements: FR-19\n",
+        )
+        _write(
+            root / "docs" / "adr" / "nested" / "0001-only.md",
+            "Related requirements: FR-1\n",
+        )
+        names = [adr_name(root, p) for p in adr_files(root)]
+        assert names == ["docs/adr/nested/0001-only.md"], names
+        assert _run_quiet(root) == 0
+
+    # A nested invented-ID ADR still fails, even with a template and index beside it.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "nested" / "index.md", "# Index\n")
+        _write(
+            root / "docs" / "adr" / "nested" / "template.md",
+            "Related requirements: FR-19\n",
+        )
+        _write(
+            root / "docs" / "adr" / "nested" / "0002-nested.md",
+            "Related requirements: FR-19\n",
+        )
+        names = [adr_name(root, p) for p in adr_files(root)]
+        assert names == ["docs/adr/nested/0002-nested.md"], names
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            code = run(root)
+        assert code == 1, (code, buf.getvalue())
+        out = buf.getvalue()
+        assert "docs/adr/nested/0002-nested.md" in out
+        assert "FR-19" in out
+        assert "template.md" not in out
+        assert "index.md" not in out
+
+    # A Markdown file that is not NNNN-slug.md and not a recognized
+    # index/template/draft fails closed (no silent skip).
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "0001-top.md", "Related requirements: FR-1\n")
+        _write(root / "docs" / "adr" / "nested" / "notes.md", "# Notes\n")
+        err = _expect_error(adr_files, root)
+        assert "docs/adr/nested/notes.md" in err, err
+        assert _run_quiet(root) == 1
+
+    # A misnamed ADR (wrong pattern) also fails closed, not a silent skip.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _write(root / "docs" / "srs.md", "- **FR-1:** a\n- **NFR-5:** c\n")
+        _write(root / "docs" / "adr" / "8-short.md", "Related requirements: FR-1\n")
+        err = _expect_error(adr_files, root)
+        assert "docs/adr/8-short.md" in err, err
+        assert _run_quiet(root) == 1
 
 
 def main() -> int:
