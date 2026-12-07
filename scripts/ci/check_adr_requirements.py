@@ -5,7 +5,8 @@ Every ADR Markdown file under docs/adr/ (except README.md), including
 files in subfolders, must have exactly one line starting with
 "Related requirements:". The value is either the single word "none" or a
 comma-separated list of official IDs such as "FR-9, NFR-5". Each ID must
-exist as a **FR-n:** / **NFR-n:** freeze entry in docs/srs.md.
+exist as a **FR-n:** / **NFR-n:** freeze entry in docs/srs.md. A
+"Related requirements:" line inside a fenced code block does not count.
 
 Fail closed: a missing or unparsable docs/srs.md, a missing docs/adr/
 directory, an ADR without the line, an unknown ID (FR-19, NFR-10, ...),
@@ -50,8 +51,38 @@ def srs_ids_from_text(text: str) -> set[str]:
     return ids
 
 
+# CommonMark-style fence opener/closer: 0-3 spaces, then 3+ backticks or tildes.
+_FENCE = re.compile(r"^( {0,3})(`{3,}|~{3,})")
+
+
 def related_lines(text: str) -> list[str]:
-    return [line for line in text.splitlines() if line.startswith(PREFIX)]
+    """Return Related requirements: lines that sit outside fenced code blocks."""
+    found: list[str] = []
+    in_fence = False
+    fence_char = ""
+    fence_len = 0
+    for line in text.splitlines():
+        match = _FENCE.match(line)
+        if match:
+            marker = match.group(2)
+            char, length = marker[0], len(marker)
+            if not in_fence:
+                in_fence = True
+                fence_char = char
+                fence_len = length
+                continue
+            # Closing fence: same character, at least as long, no info string.
+            rest = line[match.end() :].strip()
+            if char == fence_char and length >= fence_len and rest == "":
+                in_fence = False
+                fence_char = ""
+                fence_len = 0
+            continue
+        if in_fence:
+            continue
+        if line.startswith(PREFIX):
+            found.append(line)
+    return found
 
 
 def parse_related(line: str) -> list[str]:
@@ -203,6 +234,25 @@ def self_test() -> None:
     assert indented and "missing" in indented[0], indented
     twice = check_adr_text("f.md", "Related requirements: FR-1\nRelated requirements: FR-9\n", ids)
     assert twice and "exactly one" in twice[0], twice
+
+    # Fenced-code lines are not real Related requirements fields (issue #242).
+    # A fenced invented ID and no real field must be "missing", not a fail on FR-19.
+    fenced_only = "# ADR\n\n```\nRelated requirements: FR-19\n```\n"
+    fenced_missing = check_adr_text("g.md", fenced_only, ids)
+    assert fenced_missing and "missing" in fenced_missing[0], fenced_missing
+    # A fenced valid line must not satisfy the field on its own.
+    fenced_valid = "# ADR\n\n```\nRelated requirements: FR-1\n```\n"
+    fenced_valid_missing = check_adr_text("h.md", fenced_valid, ids)
+    assert fenced_valid_missing and "missing" in fenced_valid_missing[0], fenced_valid_missing
+    # A real field plus a fenced example is still exactly one line (not a false fail).
+    real_plus_fenced = "Related requirements: FR-1\n\n```\nRelated requirements: FR-19\n```\n"
+    assert check_adr_text("i.md", real_plus_fenced, ids) == []
+    # Tilde fences and an unclosed fence are also ignored.
+    tilde = "Related requirements: FR-1\n\n~~~\nRelated requirements: FR-19\n~~~\n"
+    assert check_adr_text("j.md", tilde, ids) == []
+    unclosed = "# ADR\n\n```\nRelated requirements: FR-19\n"
+    unclosed_missing = check_adr_text("k.md", unclosed, ids)
+    assert unclosed_missing and "missing" in unclosed_missing[0], unclosed_missing
 
     # Fail closed on a repo root with no docs/srs.md or no docs/adr/.
     empty_root = Path(__file__).resolve().parent / "__adr_self_test_no_such_dir__"
