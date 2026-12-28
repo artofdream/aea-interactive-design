@@ -1,5 +1,7 @@
 # aea-interactive-design
 
+One-page overview: [docs/one-pager.md](docs/one-pager.md).
+
 Quantic MSAIE **Café Fausse** project, and a transfer of the AEA outer harness onto GitHub (issues, PRs, Actions, knowledge site). Public repository.
 
 **MVP = official SRS** (`docs/srs.md`, FR-1..FR-18 and NFR-1..NFR-9; SoT = official PDF in `docs/official/`).  
